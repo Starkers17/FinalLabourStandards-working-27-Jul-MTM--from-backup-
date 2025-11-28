@@ -9,53 +9,49 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
-
+    @State private var selectedTab = 0
+    @State private var navigateToReview = false
+    @State private var completedAnalysis: VideoAnalysis?
+    
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+        TabView(selection: $selectedTab) {
+            NavigationStack {
+                CameraView(navigateToReview: $navigateToReview, completedAnalysis: $completedAnalysis)
+                    .navigationDestination(isPresented: $navigateToReview) {
+                        if let analysis = completedAnalysis {
+                            AssessmentView(videoAnalysis: analysis)
+                        }
                     }
-                }
-                .onDelete(perform: deleteItems)
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
+            .tabItem {
+                Image(systemName: "video.fill")
+                Text("Capture")
             }
-        } detail: {
-            Text("Select an item")
-        }
-    }
+            .tag(0)
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            NavigationStack {
+                LibraryView()
             }
+            .tabItem {
+                Image(systemName: "folder.fill")
+                Text("Library")
+            }
+            .tag(1)
+
+            NavigationStack {
+                SettingsView()
+            }
+            .tabItem {
+                Image(systemName: "gearshape.fill")
+                Text("Settings")
+            }
+            .tag(2)
         }
+        .accentColor(.blue)
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: VideoAnalysis.self, inMemory: true)
 }
